@@ -1,0 +1,157 @@
+import copy
+import random
+import time
+import sys
+
+# LABERINTO
+
+laberinto = [
+    ['F', 1, 1, 1, 0, 1, 1, 1, 1],
+    [-2, 0, 0, -1, 0, 1, 0, 1, 0],
+    [1, 1, 0, 1, 1, 1, 0, 1, 0],
+    [0, 1, 0, -1, 0, 0, 0, -1, 0],
+    [1, 1, 1, 1, 1, 1, 1, 1, 0],
+    [-1, 0, 0, 0, 0, 0, 0, 1, 1],
+    [1, 1, 1, 1, -1, 1, 1, 1, 0],
+    [1, 0, 0, 1, 0, 1, 0, 1, 0],
+    ['I', 1, -1, 1, 1, 1, 0, 1, 1]
+]
+
+FILAS = len(laberinto)
+COLUMNAS = len(laberinto[0])
+
+VIDAS_INICIALES = 3
+
+inicio = (8, 0)
+fin = (0, 0)
+
+# VARIABLES DEL JUEGO
+
+fila, columna = inicio
+vidas = VIDAS_INICIALES
+
+camino = [(fila, columna)]
+visitados = {(fila, columna)}
+
+# FUNCIONES
+
+def costo(celda):
+    """Devuelve las vidas que se pierden al entrar en una celda."""
+    if celda == -1:
+        return 1
+    elif celda == -2:
+        return 2
+    return 0
+
+
+def mostrar_matriz(matriz):
+    for fila in matriz:
+        print(" ".join(f"{str(valor):>2}" for valor in fila))
+    print()
+
+
+def mostrar_resultado(mensaje):
+    resultado = copy.deepcopy(laberinto)
+
+    for f, c in camino:
+        if resultado[f][c] not in ['I', 'F']:
+            resultado[f][c] = '*'
+
+    print("\nMATRIZ FINAL\n")
+    mostrar_matriz(resultado)
+
+    print(mensaje)
+
+
+# INICIO DEL JUEGO
+
+print("LABERINTO ORIGINAL\n")
+mostrar_matriz(laberinto)
+
+while True:
+
+    print(f"Posición actual: ({fila}, {columna}) | Vidas: {vidas}")
+
+    # Verificar victoria
+    if (fila, columna) == fin:
+        mostrar_resultado(
+            "\n¡GANASTE! El ratón encontró la salida."
+        )
+        break
+
+    movimientos = [
+        (-1, 0),  # arriba
+        (1, 0),   # abajo
+        (0, -1),  # izquierda
+        (0, 1)    # derecha
+    ]
+
+    movimientos_validos = []
+
+    for df, dc in movimientos:
+
+        nueva_fila = fila + df
+        nueva_columna = columna + dc
+
+        if 0 <= nueva_fila < FILAS and 0 <= nueva_columna < COLUMNAS:
+
+            if (nueva_fila, nueva_columna) not in visitados:
+
+                valor = laberinto[nueva_fila][nueva_columna]
+
+                if valor != 0:
+                    movimientos_validos.append(
+                        (df, dc, valor)
+                    )
+
+    movimientos_seguros = [
+        movimiento
+        for movimiento in movimientos_validos
+        if movimiento[2] in [1, 'F']
+    ]
+
+    movimientos_peligrosos = [
+        movimiento
+        for movimiento in movimientos_validos
+        if movimiento[2] in [-1, -2]
+    ]
+
+    if movimientos_seguros:
+        df, dc, valor = random.choice(movimientos_seguros)
+
+    elif movimientos_peligrosos:
+        df, dc, valor = random.choice(movimientos_peligrosos)
+
+    else:
+        mostrar_resultado(
+            "\n¡PERDISTE! El ratón quedó atrapado sin movimientos posibles."
+        )
+        break
+
+    nueva_fila = fila + df
+    nueva_columna = columna + dc
+
+    nuevas_vidas = vidas - costo(valor)
+
+    print(
+        f" → Moviéndose a ({nueva_fila}, {nueva_columna})"
+        f" | Casilla: {valor}"
+        f" | Vidas restantes: {nuevas_vidas}"
+    )
+
+    time.sleep(0.5)
+
+    fila = nueva_fila
+    columna = nueva_columna
+    vidas = nuevas_vidas
+
+    camino.append((fila, columna))
+    visitados.add((fila, columna))
+
+    # Verificar derrota
+    
+    if vidas <= 0:
+        mostrar_resultado(
+            "\n¡PERDISTE! El ratón se quedó sin vidas."
+        )
+        sys.exit()
